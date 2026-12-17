@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFT Market Analyzer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 12l4-5 3 3 5-7' fill='none' stroke='%23257de0' stroke-width='2'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="brand" href="#deals">NFT Market Analyzer</a>
+  <nav>
+    <a href="#deals">Сделки</a>
+    <a href="#feed">Лента</a>
+    <a href="#collections">Коллекции</a>
+    <a href="#portfolio">Портфель</a>
+    <a href="#database">База данных</a>
+  </nav>
+  <span id="status" class="status">Подключение…</span>
+</header>
+<main>
+  <section id="deals" hidden>
+    <h1>Где купить дешевле и продать дороже</h1>
+    <p class="lead">Сравниваем цены одной коллекции на разных площадках. Прибыль указана после комиссии за продажу.</p>
+    <div class="stats" id="stats"></div>
+    <form class="filters" id="deal-filters">
+      <label>Цена покупки до, $<input name="price" type="number" min="1" step="1" placeholder="любая"></label>
+      <label>Лотов на площадке продажи от<input name="lots" type="number" min="1" value="3"></label>
+      <label>Продаж коллекции от<input name="sales" type="number" min="0" value="3"></label>
+      <label>Сначала<select name="sort"><option value="profit">прибыльные</option><option value="roi">с высоким %</option><option value="new">новые</option></select></label>
+    </form>
+    <div class="scroll"><table>
+      <thead><tr><th>NFT</th><th>Купить</th><th>Продать</th><th class="num">Прибыль</th><th class="num">Продаж</th><th></th></tr></thead>
+      <tbody id="deal-rows"></tbody>
+    </table></div>
+    <p class="note">Это оценка по лотам, которые сервис увидел с момента запуска. Редкие модели могут стоить дороже минимальной цены, а перевод NFT между площадками бывает платным.</p>
+  </section>
+
+  <section id="feed" hidden>
+    <h1>Рынок в реальном времени</h1>
+    <p class="lead">Каждая строка только что записана в таблицу <code>events</code>.</p>
+    <div class="panel"><h2>Событий в минуту за последний час</h2><div id="activity" class="chart"></div></div>
+    <div class="chips" id="feed-kinds">
+      <button data-kind="" aria-pressed="true">Все</button>
+      <button data-kind="listed" aria-pressed="false">Выставлены</button>
+      <button data-kind="price_changed" aria-pressed="false">Новая цена</button>
+      <button data-kind="sold" aria-pressed="false">Проданы</button>
+      <button data-kind="delisted" aria-pressed="false">Сняты</button>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th>NFT</th><th>Событие</th><th>Площадка</th><th class="num">Цена</th><th class="num">Время</th></tr></thead>
+      <tbody id="feed-rows"></tbody>
+    </table></div>
+  </section>
+
+  <section id="collections" hidden>
+    <div id="collection-list">
+      <h1>Коллекции</h1>
+      <div class="filters"><label>Поиск<input id="search" type="search" placeholder="Например, Lol Pop" maxlength="50"></label></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Коллекция</th><th class="num">Минимум</th><th class="num">Медиана продаж</th><th class="num">Продаж</th><th class="num">Лотов</th><th class="num">Площадок</th></tr></thead>
+        <tbody id="collection-rows"></tbody>
+      </table></div>
+    </div>
+    <div id="collection-page" hidden></div>
+  </section>
+
+  <section id="portfolio" hidden>
+    <h1>Портфель</h1>
+    <p class="lead">Виртуальные деньги: можно проверить стратегию, ничего не покупая на самом деле.</p>
+    <div id="portfolio-body"></div>
+  </section>
+
+  <section id="database" hidden>
+    <h1>База данных</h1>
+    <p class="lead">SQLite, запросы написаны вручную, без ORM. Здесь видно, как база устроена и что она делает прямо сейчас.</p>
+
+    <h2>Таблицы и связи</h2>
+    <p class="note">Наведите на таблицу, чтобы увидеть её связи, нажмите, чтобы открыть SQL и данные.</p>
+    <div class="scroll"><div id="er"></div></div>
+    <div id="table-info"></div>
+
+    <h2>SQL-консоль</h2>
+    <p class="note">Соединение только для чтения: изменить данные отсюда нельзя.</p>
+    <div class="chips" id="presets"></div>
+    <form id="console">
+      <textarea id="sql" rows="9" spellcheck="false" aria-label="SQL-запрос"></textarea>
+      <div class="row"><button class="primary">Выполнить</button><button type="button" id="explain">Показать план</button><span id="console-info" class="note"></span></div>
+    </form>
+    <div class="scroll" id="console-result"></div>
+
+    <h2>Запросы к базе сейчас</h2>
+    <div class="row"><button id="pause">Пауза</button><label class="check"><input type="checkbox" id="only-writes"> только изменения данных</label></div>
+    <div id="journal" class="journal"></div>
+
+    <div class="columns">
+      <div>
+        <h2>Зачем нужны индексы</h2>
+        <p class="note">Один запрос к <code>events</code> двумя способами.</p>
+        <button id="benchmark">Сравнить</button>
+        <div id="benchmark-result"></div>
+      </div>
+      <div>
+        <h2>Аудит</h2>
+        <p class="note">Эти строки пишут триггеры, когда посетители что-то меняют.</p>
+        <div id="audit" class="scroll"></div>
+      </div>
+    </div>
+
+    <h2>Триггеры, представления и индексы</h2>
+    <div id="objects"></div>
+  </section>
+</main>
+<div id="tip" class="tip" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>

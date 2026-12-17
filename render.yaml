@@ -1,0 +1,17 @@
+# Настройки для render.com: New -> Blueprint -> выбрать репозиторий.
+services:
+  - type: web
+    name: nft-market-analyzer
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*" --no-access-log
+    healthCheckPath: /api/overview
+    envVars:
+      - { key: PYTHON_VERSION, value: 3.13.5 }
+      - { key: KEEP_HOURS, value: 12 }
+      # Значения вводятся в панели Render. Если оставить пустыми, сайт работает в демо-режиме.
+      - { key: FEED_URL, sync: false }
+      - { key: FEED_ORIGIN, sync: false }
+      - { key: FEED_KEY_PAGE, sync: false }
+      - { key: FEED_KEY_PATTERN, sync: false }
